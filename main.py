@@ -347,7 +347,7 @@ async def balance(ctx: commands.Context, member: discord.Member = None):
     )
     await ctx.send(embed=embed)
 
-@bot.hybrid_command(name="daily", description="Claim daily allowance of 250 chips")
+@bot.hybrid_command(name="daily", aliases=["dly"] , description="Claim daily allowance of 250 chips")
 async def daily(ctx: commands.Context):
     success, result = await db.claim_daily(ctx.author.id)
     if success:
