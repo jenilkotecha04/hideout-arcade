@@ -875,7 +875,7 @@ async def dice(ctx: commands.Context, bet: int):
 # BLACKJACK
 
 def calculate_hand(hand):
-    val = sum(min(card, 10) for card in hand)
+    val = sum(hand)
     aces = hand.count(11)
     while val > 21 and aces > 0:
         val -= 10
