@@ -15,7 +15,8 @@ GUILD_ID = int(os.getenv("GUILD_ID") or 0)
 ARCADE_CHANNEL_ID = int(os.getenv("ARCADE_CHANNEL_ID") or 0)
 LOG_CHANNEL_ID = int(os.getenv("LOG_CHANNEL_ID") or 0)
 
-# --- SHOP CONFIGURATIONS ---
+# SHOP CONFIG
+
 PETS = {
     "clover": {"name": "🍀 Lucky Clover", "price": 1000, "bonus": 0.05, "flip_odds": 0.51, "desc": "+5% payout boost & 51% coinflip odds"},
     "cat":    {"name": "🐈‍⬛ Midnight Cat", "price": 3500, "bonus": 0.12, "flip_odds": 0.53, "desc": "+12% payout boost & 53% coinflip odds"},
@@ -82,7 +83,7 @@ class CasinoBot(commands.Bot):
                 return ch
         return None
 
-    # --- BACKGROUND TASK 1: WEIGHTED 3-PLAYER LOTTERY DRAW ---
+    # WEIGHTED 3-PLAYER LOTTERY DRAW 
 
     @tasks.loop(minutes=1)
     async def lottery_loop(self):
@@ -127,7 +128,8 @@ class CasinoBot(commands.Bot):
     async def before_lottery(self):
         await self.wait_until_ready()
 
-    # --- BACKGROUND TASK 2: INTERACTIVE CHAT DROPS ---
+    # CHIP DROPS
+    
     @tasks.loop(minutes=45)
     async def chat_drop_loop(self):
         channel = self.get_arcade_channel()
@@ -245,7 +247,7 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError):
         print(f"Unhandled prefix error in {cmd_name}: {error}")
         await ctx.send(f"❌ Couldn't run that. Usage: {hint}")
 
-# --- UTILITY, ECONOMY & SHOPS ---
+# BASIC ECONOMY AND UTILITY COMMANDS 
 
 @bot.hybrid_command(name="ping", description="Check bot response latency")
 async def ping(ctx: commands.Context):
@@ -417,7 +419,7 @@ async def leaderboard(ctx: commands.Context):
     )
     await ctx.send(embed=embed)
 
-# --- PET SHOP ---
+# PET SHOP 
 
 PET_CHOICES = {
     "clover": "clover",
@@ -489,7 +491,7 @@ async def buy(ctx: commands.Context, pet: str):
     )
     await ctx.send(embed=embed)
 
-# --- ROLE SHOP ---
+# ROLE SHOP
 
 @bot.hybrid_command(name="roleshop", aliases=["rs"], description="Browse exclusive server flex roles you can unlock with chips")
 async def roleshop(ctx: commands.Context):
@@ -564,7 +566,7 @@ async def buyrole(ctx: commands.Context, role: str):
     )
     await ctx.send(embed=embed)
 
-# --- COMMUNITY LOTTERY ---
+# COMMUNITY LOTTERY
 
 @bot.hybrid_command(name="lottery", aliases=["lot"], description="Check the current community lottery jackpot, your odds, and time left")
 async def lottery(ctx: commands.Context):
@@ -648,7 +650,9 @@ async def buyticket(ctx: commands.Context, count: int = 1):
     )
     await ctx.send(embed=embed)
 
-# --- GAMBLING COMMANDS ---
+# GAMBLING COMMANDS
+
+# COINFLIP 
 
 COIN_CHOICES = {
     "h": "heads",
@@ -707,7 +711,7 @@ async def coinflip(ctx: commands.Context, bet: int, choice: str):
 
     await ctx.send(embed=embed)
 
- # slots command 
+ # SLOTS
 
 @bot.hybrid_command(name="slots", aliases=["slts", "s"], description="Spin the neon slot machine")
 @commands.cooldown(1, 5.0, commands.BucketType.user)
@@ -780,6 +784,8 @@ async def slots(ctx: commands.Context, bet: int):
         )
 
     await msg.edit(embed=final_embed)
+
+# DICE 
 
 @bot.hybrid_command(name="dice", aliases=["d"], description="Roll two dice against the dealer")
 @app_commands.describe(bet="Amount of chips to wager")
@@ -866,7 +872,7 @@ async def dice(ctx: commands.Context, bet: int):
 
     await msg.edit(embed=embed)
 
-# --- INTERACTIVE BLACKJACK ---
+# BLACKJACK
 
 def calculate_hand(hand):
     val = sum(min(card, 10) for card in hand)
@@ -1026,7 +1032,7 @@ async def blackjack(ctx: commands.Context, bet: int):
     view.message = msg
 
 
-# --- PLAYER VS PLAYER DUEL ---
+# PLAYER VS PLAYER DUEL
 
 class DuelView(View):
     def __init__(self, challenger: discord.Member, opponent: discord.Member, bet: int):
@@ -1156,6 +1162,7 @@ async def duel(ctx: commands.Context, opponent: discord.Member, bet: int):
     msg = await ctx.send(content=opponent.mention, embed=embed, view=view)
     view.message = msg
 
+# ERROR HANDLER 
 
 @bot.tree.error
 async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
@@ -1173,7 +1180,7 @@ async def on_app_command_error(interaction: discord.Interaction, error: app_comm
         await interaction.response.send_message(msg, ephemeral=True)
 
 
-# --- ADMIN ECONOMY COMMANDS ---
+# ADMIN ECONOMY COMMAND
 
 @bot.hybrid_command(name="addchips", description="[Admin] Add chips to a user's balance")
 @app_commands.describe(member="User to give chips to", amount="Number of chips to add")
@@ -1225,7 +1232,7 @@ async def forcedraw(ctx: commands.Context):
     )
 
 
-# --- RETENTION LOOP: /work & /sponsorheist ---
+# WORK 
 
 WORK_COOLDOWN = 3600  # 1 hour
 WORK_JOBS = [
@@ -1268,6 +1275,7 @@ async def work(ctx: commands.Context):
     )
     await ctx.send(embed=embed)
 
+# SPONSOR HEIST 
 
 SPONSOR_COST = 1000
 
