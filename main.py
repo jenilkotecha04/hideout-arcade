@@ -83,7 +83,7 @@ class CasinoBot(commands.Bot):
                 return ch
         return None
 
-    # WEIGHTED 3-PLAYER LOTTERY DRAW 
+    # WEIGHTED 3-PLAYER LOTTERY DRAW (MIN 3 TICKETS FROM DIFFRENT USERS NEEDED FOR LOTTERY)
 
     @tasks.loop(minutes=1)
     async def lottery_loop(self):
