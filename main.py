@@ -272,7 +272,7 @@ async def help_command(ctx: commands.Context):
             "`/daily` (`dly`) — Claim 250 chips (24h cooldown)\n"
             "`/work` (`w`) — Work a shift for 100–280 chips (1h cooldown)\n"
             "`/give <member> <amount>` (`pay`, `send`) — Gift chips\n"
-            "`/leaderboard` (`lb`, `top`) — Top 10 richest players\n"
+            "`/leaderboard` (`lbs`) — Top 10 richest players\n"
             "`/ping` — Check bot latency"
         ),
         inline=False
