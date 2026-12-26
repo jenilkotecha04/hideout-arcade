@@ -605,7 +605,7 @@ async def lottery(ctx: commands.Context):
     )
     await ctx.send(embed=embed)
 
-@bot.hybrid_command(name="buyticket", aliases=["ticket"], description="Buy tickets for the community lottery jackpot")
+@bot.hybrid_command(name="buyticket", aliases=["ticket","tickets"], description="Buy tickets for the community lottery jackpot")
 @app_commands.describe(count="Number of tickets to buy (100 chips each, max 10)")
 async def buyticket(ctx: commands.Context, count: int = 1):
     if count <= 0:
