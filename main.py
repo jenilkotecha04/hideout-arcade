@@ -1273,10 +1273,11 @@ async def work(ctx: commands.Context):
             ephemeral=True,
         )
 
+    if not await db.claim_work(uid,now, WORK_COOLDOWN):
+        return await ctx.send("⏳ you're on break! You can work again later.", ephemeral=True)
     payout = random.randint(100, 280)
     job = random.choice(WORK_JOBS)
     await db.update_balance(uid, payout)
-    await db.set_meta(f"work_last_{uid}", str(now))
     user_data = await db.get_user(uid)
 
     embed = discord.Embed(
