@@ -540,25 +540,25 @@ async def buyrole(ctx: commands.Context, role: str):
     discord_role = discord.utils.get(guild.roles, name=role_info["name"])
 
     try:
-     if discord_role is None:
+        if discord_role is None:
             discord_role = await guild.create_role(
                 name=role_info["name"],
                 color=discord.Color(role_info["color"]),
                 hoist=True,
                 reason="Hideout Arcade Role Shop"
             )
-     if discord_role in ctx.author.roles:
+        if discord_role in ctx.author.roles:
             return await ctx.send(f"You already own the **{role_info['name']}** role!", ephemeral=True)
 
-     if not await db.take_chips(ctx.author.id, role_info["price"]):
+        if not await db.take_chips(ctx.author.id, role_info["price"]):
             return await ctx.send("❌ You don't have enough chips!", ephemeral=True)
-     try:
-        await ctx.author.add_roles(discord_role)
-     except discord.HTTPException:
-        await db.update_balance(ctx.author.id, role_info["price"])
-        raise
+        try:
+            await ctx.author.add_roles(discord_role)
+        except discord.HTTPException:
+            await db.update_balance(ctx.author.id, role_info["price"])
+            raise
     except discord.Forbidden:
-     return await ctx.send(
+        return await ctx.send(
             "❌ I don't have permission to assign roles! Ask an admin to drag my bot role above the shop roles in Server Settings.",
             ephemeral=True
         )
