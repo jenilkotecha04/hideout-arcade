@@ -57,10 +57,10 @@ async def claim_daily(user_id: int):
         reward = 250
         async with aiosqlite.connect(DB_FILE) as db:
            cursor = await db.execute("UPDATE users SET balance = balance + ?, last_daily = ? WHERE user_id = ? AND last_daily <= ?", (reward, now, user_id, now - cooldown))
-        await db.commit()
-        if cursor.rowcount == 1:
+           await db.commit()
+           if cursor.rowcount == 1:
             return True, reward
-    return False, cooldown 
+        return False, cooldown 
     return False, cooldown - (now - user["last_daily"])
 
 async def get_top_users(limit: int = 10):
