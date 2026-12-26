@@ -18,5 +18,15 @@ A Discord economy and mini-game bot built with Python and `discord.py`, supporti
 ## Local Setup
 1. Clone the repository:
    ```bash
-   git clone [https://github.com/jenilkotecha04/hideout-arcade.git](https://github.com/jenilkotecha04/hideout-arcade.git)
+   git clone https://github.com/jenilkotecha04/hideout-arcade.git
    cd hideout-arcade
+   ```
+2. Install the dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Copy `.env.example` to `.env` and fill in your values.
+4. Start the bot:
+   ```bash
+   python main.py
+   ```

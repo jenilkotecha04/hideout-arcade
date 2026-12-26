@@ -31,6 +31,7 @@ SHOP_ROLES = {
 }
 
 TICKET_PRICE = 100
+MAX_BET = 50000
 MAX_TICKETS_PER_USER = 10
 LOTTERY_INTERVAL_HOURS = 12
 
@@ -291,9 +292,9 @@ async def help_command(ctx: commands.Context):
     embed.add_field(
         name="🛍️ Shops & Community Events",
         value=(
-            "`/shop` (`pets`) & `/buy <pet>` — Adopt lucky pets for boosts\n"
+            "`/shop` (`sh`) & `/buy <pet>` — Adopt lucky pets for boosts\n"
             "`/roleshop` & `/buyrole <role>` — Unlock colored flex roles\n"
-            "`/lottery` (`lotto`) & `/buyticket [count]` (`ticket`) — Jackpot draw\n"
+            "`/lottery` (`lot`) & `/buyticket [count]` (`ticket`) — Jackpot draw\n"
             "`/sponsorheist` — Pay 1,000 chips to trigger a server-wide drop!\n"
             "💰 **Chat Heist Drops** — Random chip crates drop every 45 minutes!"
         ),
@@ -330,7 +331,7 @@ async def setprefix(ctx: commands.Context, prefix: str):
     )
     await ctx.send(f"✅ Server prefix updated to `{prefix}` (Example: `{prefix}balance`, `{prefix}daily`).")
 
-@bot.hybrid_command(name="balance", aliases=["bal"], description="Check your chip count and active pet")
+@bot.hybrid_command(name="balance", aliases=["bal", "wallet"], description="Check your chip count and active pet")
 async def balance(ctx: commands.Context, member: discord.Member = None):
     target = member or ctx.author
     user_data = await db.get_user(target.id)
@@ -367,7 +368,7 @@ async def daily(ctx: commands.Context):
         )
         await ctx.send(embed=embed)
 
-@bot.hybrid_command(name="give", aliases=["g"], description="Transfer or gift some of your chips to another member")
+@bot.hybrid_command(name="give", aliases=["pay", "send"], description="Transfer or gift some of your chips to another member")
 @app_commands.describe(recipient="The member you want to send chips to", amount="Number of chips to gift")
 async def give(ctx: commands.Context, recipient: discord.Member, amount: int):
     if recipient.id == ctx.author.id:
@@ -677,8 +678,8 @@ async def coinflip(ctx: commands.Context, bet: int, choice: str):
             ephemeral=True,
         )
 
-    if bet <= 0:
-        return await ctx.send("❌ Your bet must be greater than 0 chips!", ephemeral=True)
+    if bet <= 0 or bet > MAX_BET:
+        return await ctx.send(f"❌ Your bet must be between 1 and {MAX_BET:,} chips!", ephemeral=True)
 
     user_data = await db.get_user(ctx.author.id)
     if user_data["balance"] < bet:
@@ -713,12 +714,12 @@ async def coinflip(ctx: commands.Context, bet: int, choice: str):
 
  # SLOTS
 
-@bot.hybrid_command(name="slots", aliases=["slts", "s"], description="Spin the neon slot machine")
+@bot.hybrid_command(name="slots", aliases=["slt", "s"], description="Spin the neon slot machine")
 @commands.cooldown(1, 5.0, commands.BucketType.user)
 @app_commands.describe(bet="Amount of chips to wager")
 async def slots(ctx: commands.Context, bet: int):
-    if bet <= 0:
-        return await ctx.send("❌ Your bet must be greater than 0 chips!", ephemeral=True)
+    if bet <= 0 or bet > MAX_BET:
+        return await ctx.send(f"❌ Your bet must be between 1 and {MAX_BET:,} chips!", ephemeral=True)
 
     user_data = await db.get_user(ctx.author.id)
     if user_data["balance"] < bet:
@@ -737,7 +738,7 @@ async def slots(ctx: commands.Context, bet: int):
         return random.choice(symbols)
 
     embed = discord.Embed(
-        title="🎰 Skyline Slots — Spinning...",
+        title="🎰 hideout arcade Slots — Spinning...",
         description=f"**[ {r()} | {r()} | {r()} ]**\n\n🎲 Wager: `{bet:,}` chips...",
         color=0x9B59B6
     )
@@ -791,8 +792,8 @@ async def slots(ctx: commands.Context, bet: int):
 @app_commands.describe(bet="Amount of chips to wager")
 @commands.cooldown(1, 3.0, commands.BucketType.user)
 async def dice(ctx: commands.Context, bet: int):
-    if bet <= 0:
-        return await ctx.send("❌ Your bet must be greater than 0 chips!", ephemeral=True)
+    if bet <= 0 or bet > MAX_BET:
+        return await ctx.send(f"❌ Your bet must be between 1 and {MAX_BET:,} chips!", ephemeral=True)
 
     user_data = await db.get_user(ctx.author.id)
     if user_data["balance"] < bet:
@@ -884,7 +885,7 @@ def calculate_hand(hand):
 
 def format_card(c):
     if c == 11: return "A"
-    if c == 10: return random.choice(["10", "J", "Q", "K"])
+    if c == 10: return random.choice(["10"])
     return str(c)
 
 class BlackjackView(View):
@@ -927,6 +928,8 @@ class BlackjackView(View):
 
     @discord.ui.button(label="Hit", style=discord.ButtonStyle.green, emoji="🃏")
     async def hit(self, interaction: discord.Interaction, button: Button):
+        if self.finished:
+            return await interaction.response.defer()
         self.player_hand.append(self.deck.pop())
         p_val = calculate_hand(self.player_hand)
 
@@ -947,6 +950,8 @@ class BlackjackView(View):
 
     @discord.ui.button(label="Stand", style=discord.ButtonStyle.red, emoji="🛑")
     async def stand(self, interaction: discord.Interaction, button: Button):
+        if self.finished:
+            return await interaction.response.defer()
         self.finished = True
         for child in self.children:
             child.disabled = True
@@ -1001,8 +1006,8 @@ class BlackjackView(View):
 @commands.cooldown(1, 5.0, commands.BucketType.user)
 @app_commands.describe(bet="Amount of chips to wager")
 async def blackjack(ctx: commands.Context, bet: int):
-    if bet <= 0:
-        return await ctx.send("❌ Your bet must be greater than 0 chips!", ephemeral=True)
+    if bet <= 0 or bet > MAX_BET:
+        return await ctx.send(f"❌ Your bet must be between 1 and {MAX_BET:,} chips!", ephemeral=True)
 
     user_data = await db.get_user(ctx.author.id)
     if user_data["balance"] < bet:
@@ -1041,6 +1046,7 @@ class DuelView(View):
         self.opponent = opponent
         self.bet = bet
         self.message = None
+        self.answered = False 
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.opponent.id:
@@ -1052,6 +1058,9 @@ class DuelView(View):
 
     @discord.ui.button(label="Accept Duel", style=discord.ButtonStyle.green, emoji="⚔️")
     async def accept(self, interaction: discord.Interaction, button: Button):
+        if self.answered:
+            return await interaction.response.defer()
+        self.answered = True
         for child in self.children:
             child.disabled = True
 
@@ -1100,6 +1109,9 @@ class DuelView(View):
 
     @discord.ui.button(label="Decline", style=discord.ButtonStyle.red, emoji="🏳️")
     async def decline(self, interaction: discord.Interaction, button: Button):
+        if self.answered:
+            return await interaction.response.defer()
+        self.answered = True
         for child in self.children:
             child.disabled = True
         embed = discord.Embed(
