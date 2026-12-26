@@ -138,3 +138,14 @@ async def take_chips(user_id: int, amount: int):
         )
         await db.commit()
         return cursor.rowcount == 1 # Returns True if the update was successful, False otherwise
+
+    async def claim_work(user_id: int, now: int, cooldown: int):
+        async with aiosqlite.connect(DB_PATH) as db:
+            cursor = await db.execute(
+            "INSERT INTO bot_meta (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value "
+            "WHERE CAST(bot_meta.value AS INTEGER) <= ?",
+            (f"work_last_{user_id}", str(now), now - cooldown)
+        )
+        await db.commit()
+        return cursor.rowcount == 1 
