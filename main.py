@@ -379,14 +379,14 @@ async def give(ctx: commands.Context, recipient: discord.Member, amount: int):
         return await ctx.send("❌ You must send at least 1 chip!", ephemeral=True)
 
     sender_data = await db.get_user(ctx.author.id)
-    if sender_data["balance"] < amount:
+    if not await db.take_chips(ctx.author.id, amount):
         return await ctx.send(
             f"❌ You do not have enough chips! Current balance: **{sender_data['balance']:,}**",
             ephemeral=True
         )
 
     await db.get_user(recipient.id)
-    await db.transfer_balance(sender_id=ctx.author.id, receiver_id=recipient.id, amount=amount)
+    await db.update_balance(recipient.id, amount)
 
     embed = discord.Embed(
         title="🎁 Chip Gift Delivered",
@@ -473,13 +473,12 @@ async def buy(ctx: commands.Context, pet: str):
     if user_data["pet"] == pet_key:
         return await ctx.send(f"You already have **{pet_info['name']}** equipped!", ephemeral=True)
 
-    if user_data["balance"] < pet_info["price"]:
+    if not await db.take_chips(ctx.author.id, pet_info["price"]):
         return await ctx.send(
             f"❌ You need **{pet_info['price']:,}** chips for {pet_info['name']} (you have **{user_data['balance']:,}**).",
             ephemeral=True
         )
 
-    await db.update_balance(ctx.author.id, -pet_info["price"])
     await db.set_pet(ctx.author.id, pet_key)
 
     embed = discord.Embed(
@@ -541,24 +540,28 @@ async def buyrole(ctx: commands.Context, role: str):
     discord_role = discord.utils.get(guild.roles, name=role_info["name"])
 
     try:
-        if discord_role is None:
+     if discord_role is None:
             discord_role = await guild.create_role(
                 name=role_info["name"],
                 color=discord.Color(role_info["color"]),
                 hoist=True,
                 reason="Hideout Arcade Role Shop"
             )
-        if discord_role in ctx.author.roles:
+     if discord_role in ctx.author.roles:
             return await ctx.send(f"You already own the **{role_info['name']}** role!", ephemeral=True)
 
+     if not await db.take_chips(ctx.author.id, role_info["price"]):
+            return await ctx.send("❌ You don't have enough chips!", ephemeral=True)
+     try:
         await ctx.author.add_roles(discord_role)
+     except discord.HTTPException:
+        await db.update_balance(ctx.author.id, role_info["price"])
+        raise
     except discord.Forbidden:
-        return await ctx.send(
+     return await ctx.send(
             "❌ I don't have permission to assign roles! Ask an admin to drag my bot role above the shop roles in Server Settings.",
             ephemeral=True
         )
-
-    await db.update_balance(ctx.author.id, -role_info["price"])
 
     embed = discord.Embed(
         title="🎖️ Prestige Role Unlocked!",
@@ -622,13 +625,12 @@ async def buyticket(ctx: commands.Context, count: int = 1):
 
     total_cost = count * TICKET_PRICE
     user_data = await db.get_user(ctx.author.id)
-    if user_data["balance"] < total_cost:
+    if not await db.take_chips(ctx.author.id, total_cost):
         return await ctx.send(
             f"❌ You need **{total_cost:,}** chips for `{count}` ticket(s) (you have **{user_data['balance']:,}**).",
             ephemeral=True
         )
 
-    await db.update_balance(ctx.author.id, -total_cost)
     await db.add_lottery_tickets(ctx.author.id, count)
 
     new_total_tickets = len(tickets) + count
@@ -682,7 +684,7 @@ async def coinflip(ctx: commands.Context, bet: int, choice: str):
         return await ctx.send(f"❌ Your bet must be between 1 and {MAX_BET:,} chips!", ephemeral=True)
 
     user_data = await db.get_user(ctx.author.id)
-    if user_data["balance"] < bet:
+    if not await db.take_chips(ctx.author.id, bet):
         return await ctx.send(
             f"❌ You don't have enough chips! Current balance: **{user_data['balance']:,}**",
             ephemeral=True,
@@ -695,7 +697,7 @@ async def coinflip(ctx: commands.Context, bet: int, choice: str):
 
     if win:
         total_win, bonus = apply_pet_bonus(bet, pet_id)
-        await db.update_balance(ctx.author.id, total_win)
+        await db.update_balance(ctx.author.id, bet + total_win)
         bonus_text = f"\n🐾 *{PETS[pet_id]['name']} Luck Bonus:* **+{bonus:,}** chips!" if bonus > 0 else ""
         embed = discord.Embed(
             title="🪙 Coin Flip — You Won!",
@@ -703,7 +705,6 @@ async def coinflip(ctx: commands.Context, bet: int, choice: str):
             color=0x2ECC71,
         )
     else:
-        await db.update_balance(ctx.author.id, -bet)
         embed = discord.Embed(
             title="🪙 Coin Flip — You Lost!",
             description=f"The coin landed on **{outcome.capitalize()}**.\nYou lost **{bet:,}** chips 💸",
@@ -722,13 +723,11 @@ async def slots(ctx: commands.Context, bet: int):
         return await ctx.send(f"❌ Your bet must be between 1 and {MAX_BET:,} chips!", ephemeral=True)
 
     user_data = await db.get_user(ctx.author.id)
-    if user_data["balance"] < bet:
+    if not await db.take_chips(ctx.author.id, bet):
         return await ctx.send(
             f"❌ You don't have enough chips! Current balance: **{user_data['balance']:,}**",
             ephemeral=True
         )
-
-    await db.update_balance(ctx.author.id, -bet)
 
     pet_id = user_data["pet"]
     symbols = ["🍒", "🍋", "🔔", "⭐", "💎"]
@@ -796,13 +795,11 @@ async def dice(ctx: commands.Context, bet: int):
         return await ctx.send(f"❌ Your bet must be between 1 and {MAX_BET:,} chips!", ephemeral=True)
 
     user_data = await db.get_user(ctx.author.id)
-    if user_data["balance"] < bet:
+    if not await db.take_chips(ctx.author.id, bet):
         return await ctx.send(
             f"❌ You don't have enough chips! Current balance: **{user_data['balance']:,}**",
             ephemeral=True
         )
-
-    await db.update_balance(ctx.author.id, -bet)
 
     pet_id = user_data["pet"]
     p1, p2 = random.randint(1, 6), random.randint(1, 6)
@@ -1010,13 +1007,11 @@ async def blackjack(ctx: commands.Context, bet: int):
         return await ctx.send(f"❌ Your bet must be between 1 and {MAX_BET:,} chips!", ephemeral=True)
 
     user_data = await db.get_user(ctx.author.id)
-    if user_data["balance"] < bet:
+    if not await db.take_chips(ctx.author.id, bet):
         return await ctx.send(
             f"❌ You don't have enough chips! Current balance: **{user_data['balance']:,}**",
             ephemeral=True
         )
-
-    await db.update_balance(ctx.author.id, -bet)
 
     pet_id = user_data["pet"]
     view = BlackjackView(ctx.author.id, bet, pet_id)
@@ -1046,7 +1041,7 @@ class DuelView(View):
         self.opponent = opponent
         self.bet = bet
         self.message = None
-        self.answered = False 
+        self.answered = False
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.opponent.id:
@@ -1093,7 +1088,14 @@ class DuelView(View):
         else:
             winner, loser = self.opponent, self.challenger
 
-        await db.transfer_balance(sender_id=loser.id, receiver_id=winner.id, amount=self.bet)
+        if not await db.take_chips(loser.id, self.bet):
+            embed = discord.Embed(
+                title="⚔️ Duel voided",
+                description=f"{loser.mention} no longer has enough chips to cover the `{self.bet:,}` wager!",
+                color=0xE74C3C
+            )
+            return await interaction.response.edit_message(embed=embed, view=self)
+        await db.update_balance(winner.id, self.bet)
 
         embed = discord.Embed(
             title="⚔️ Duel Decided!",
@@ -1297,13 +1299,12 @@ async def sponsorheist(ctx: commands.Context):
     uid = ctx.author.id
     user_data = await db.get_user(uid)
 
-    if user_data["balance"] < SPONSOR_COST:
+    if not await db.take_chips(uid, SPONSOR_COST):
         return await ctx.send(
             f"❌ You need **{SPONSOR_COST:,}** chips to sponsor a heist drop (you have **{user_data['balance']:,}**).",
             ephemeral=True,
         )
 
-    await db.update_balance(uid, -SPONSOR_COST)
     reward = random.randint(400, 900)
 
     class HeistDropView(View):

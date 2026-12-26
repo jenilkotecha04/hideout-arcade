@@ -32,7 +32,7 @@ async def get_user(user_id: int):
         async with db.execute("SELECT balance, last_daily, pet FROM users WHERE user_id = ?", (user_id,)) as cursor:
             row = await cursor.fetchone()
             if row is None:
-                await db.execute("INSERT INTO users (user_id, balance, last_daily, pet) VALUES (?, 500, 0, 'none')", (user_id,))
+                await db.execute("INSERT OR IGNORE INTO users (user_id, balance, last_daily, pet) VALUES (?, 500, 0, 'none')", (user_id,))
                 await db.commit()
                 return {"balance": 500, "last_daily": 0, "pet": "none"}
             return {"balance": row[0], "last_daily": row[1], "pet": row[2] or "none"}
@@ -126,3 +126,13 @@ async def get_top_users(limit: int = 10):
             (limit,),
         ) as cursor:
             return await cursor.fetchall()
+
+async def take_chips(user_id: int, amount: int):
+    await get_user(user_id)
+    async with aiosqlite.connect(DB_PATH) as db:
+        cursor = await db.execute(
+            "UPDATE users SET balance = balance - ? WHERE user_id = ? AND balance >= ?",
+            (amount, user_id, amount)
+        )
+        await db.commit()
+        return cursor.rowcount == 1 # Returns True if the update was successful, False otherwise
